@@ -530,7 +530,7 @@ export default function RegistroMedico() {
                 <button type="button" onClick={() => setStep(2)} disabled={loading} className="h-12 px-6 border-[#D1D5DB] rounded-full font-medium text-[#4B5563] hover:bg-[#F9FAFB] transition-colors flex items-center gap-1.5 disabled:opacity-50">
                   <ArrowLeft size={16} /> Atrás
                 </button>
-                <button onClick={handleSubmit} disabled={loading || !turnstileToken} className="flex-1 h-12 bg-[#1E3A5F] text-white rounded-full font-semibold hover:bg-[#2A4A70] transition-colors flex items-center justify-center gap-2 disabled:opacity-50">
+                <button onClick={handleSubmit} disabled={loading || !turnstileToken || !form.terms} className="flex-1 h-12 bg-[#1E3A5F] text-white rounded-full font-semibold hover:bg-[#2A4A70] transition-colors flex items-center justify-center gap-2 disabled:opacity-50">
                   {loading? <><Loader2 size={18} className="animate-spin" /> Creando cuenta...</> : <>Crear cuenta <CheckCircle size={18} /></>}
                 </button>
               </div>
