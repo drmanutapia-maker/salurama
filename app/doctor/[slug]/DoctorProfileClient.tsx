@@ -1604,7 +1604,7 @@ export default function DoctorProfileClient({
 
   // ─── COMPARTIR PERFIL ───
   const handleShare = async () => {
-    const shareText = `Te recomiendo al ${titlePrefix}${displayName} - ${medico?.specialty || ''} en Salurama. Verifica sus credenciales y agenda aquí:`
+    const shareText = `Te recomiendo ${esFemenino ? 'a la' : 'al'} ${titlePrefix}${displayName} - ${medico?.specialty || ''} en Salurama. Verifica sus credenciales y agenda aquí:`
 
     if (navigator.share) {
       try {
