@@ -1272,20 +1272,20 @@ function UbicacionConsultorios({ consultorios }: { consultorios: ConsultorioPara
     const sheet = document.createElement('div')
     sheet.style.cssText = 'position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,0.5);display:flex;align-items:flex-end'
     sheet.innerHTML = `
-      <div style="background:#fff;width:100%;border-radius:20px 20px 0 0;padding:24px;animation:slideUp 0.3s">
+      <div style="background:#fff;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:24px;animation:slideUp 0.3s;margin:0 auto">
         <div style="width:40px;height:4px;background:#E5E7EB;border-radius:2px;margin:0 auto 20px"></div>
         <h3 style="font-size:18px;font-weight:700;margin-bottom:16px">Cómo llegar</h3>
         <div style="display:flex;flex-direction:column;gap:12px">
           <a href="https://www.google.com/maps/dir/?api=1&destination=${latNum},${lngNum}&destination_place_id=&query=${direccionNavegacion}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;padding:14px;background:#F9FAFB;border-radius:12px;text-decoration:none;color:#111" onclick="setTimeout(()=>this.closest('div[style*=fixed]').remove(),300)">
-            <div style="width:40px;height:40px;background:#4285F4;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700">G</div>
+            <img src="/icons/google-maps.png" width="40" height="40" alt="Google Maps" style="border-radius:22%;object-fit:contain;flex-shrink:0" />
             <div><div style="font-weight:600">Google Maps</div><div style="font-size:12px;color:#6B7280">Navegación paso a paso</div></div>
           </a>
           <a href="https://waze.com/ul?ll=${latNum},${lngNum}&navigate=yes" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;padding:14px;background:#F9FAFB;border-radius:12px;text-decoration:none;color:#111" onclick="setTimeout(()=>this.closest('div[style*=fixed]').remove(),300)">
-            <div style="width:40px;height:40px;background:#33CCFF;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700">W</div>
+            <img src="/icons/waze.png" width="40" height="40" alt="Waze" style="border-radius:22%;object-fit:contain;flex-shrink:0" />
             <div><div style="font-weight:600">Waze</div><div style="font-size:12px;color:#6B7280">Tráfico en tiempo real</div></div>
           </a>
           <a href="https://maps.apple.com/?daddr=${latNum},${lngNum}&q=${direccionNavegacion}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;padding:14px;background:#F9FAFB;border-radius:12px;textDecoration:none;color:#111" onclick="setTimeout(()=>this.closest('div[style*=fixed]').remove(),300)">
-            <div style="width:40px;height:40px;background:#000;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700"></div>
+            <img src="/icons/apple-maps.png" width="40" height="40" alt="Apple Maps" style="border-radius:22%;object-fit:contain;flex-shrink:0" />
             <div><div style="font-weight:600">Apple Maps</div><div style="font-size:12px;color:#6B7280">Para iPhone</div></div>
           </a>
         </div>
