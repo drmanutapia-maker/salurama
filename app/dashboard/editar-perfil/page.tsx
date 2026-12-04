@@ -1541,6 +1541,15 @@ function formDesdeMedico(medico: any) {
 // positivos por ruido de punto flotante.
 const redondearCoord = (n: unknown) => (n == null || n === '' ? null : Math.round(Number(n) * 1e6) / 1e6)
 
+// Cuenta decimales de una coordenada guardada para inferir su precisión.
+// ≤5 decimales → centroide de CP (~1 km); >5 → Nominatim o pin manual (~1 m).
+function coordDecimals(val: number | null | undefined): number {
+  if (val == null) return 0
+  const s = Math.abs(val).toString()
+  const dot = s.indexOf('.')
+  return dot === -1 ? 0 : s.length - dot - 1
+}
+
 // ¿El horario del consultorio principal que está en el borrador difiere del
 // guardado? El borrador solo existe si el médico tocó el editor.
 function horarioPrincipalCambio(medico: any, borrador: { horario: Horario; duracion: number } | null): boolean {
@@ -1593,6 +1602,13 @@ function LocationForm({ medico, controlRef, esPrincipal, onMarcarPrincipal }: an
     lat: medico?.clinic_lat ?? 19.4326,
     lng: medico?.clinic_lng ?? -99.1332,
   })
+  const _initOrigen1: 'cp' | 'manual' | 'ninguno' =
+    (medico?.clinic_lat == null || medico?.clinic_lng == null) ? 'ninguno' :
+    Math.max(coordDecimals(medico.clinic_lat), coordDecimals(medico.clinic_lng)) > 5 ? 'manual' : 'cp'
+  const pinOrigenRef = useRef<'cp' | 'direccion' | 'manual' | 'ninguno'>(_initOrigen1)
+  const [pinOrigen, setPinOrigenState] = useState<'cp' | 'direccion' | 'manual' | 'ninguno'>(_initOrigen1)
+  const setPinOrigen = (v: 'cp' | 'direccion' | 'manual' | 'ninguno') => { pinOrigenRef.current = v; setPinOrigenState(v) }
+  const [nominatimRechazado, setNominatimRechazado] = useState(false)
   const [geocoding, setGeocoding] = useState(false)
 
   useEffect(() => {
@@ -1603,13 +1619,15 @@ function LocationForm({ medico, controlRef, esPrincipal, onMarcarPrincipal }: an
         ciudad: cpData.municipio,
         colonia: cpData.colonias.length === 1? cpData.colonias[0].nombre : ''
       }))
-      if (cpData.lat && cpData.lng) {
+      if (cpData.lat && cpData.lng && pinOrigenRef.current !== 'manual') {
         setPinCoords({ lat: cpData.lat, lng: cpData.lng })
+        setPinOrigen('cp')
       }
     }
-  }, [cpData])
+  }, [cpData]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const geocodeAddress = async () => {
+    if (pinOrigenRef.current === 'manual') return
     const { street, ext_number, colonia, cp, ciudad } = form
     if (!street || !colonia || !cp) return
     setGeocoding(true)
@@ -1627,9 +1645,15 @@ function LocationForm({ medico, controlRef, esPrincipal, onMarcarPrincipal }: an
         const preciseTypes = ['house', 'road', 'building', 'amenity', 'residential', 'pedestrian', 'footway', 'service']
         if (importance >= 0.4 || preciseTypes.includes(type)) {
           setPinCoords({ lat: parseFloat(result.lat), lng: parseFloat(result.lon) })
+          setPinOrigen('direccion')
+          setNominatimRechazado(false)
+        } else {
+          setNominatimRechazado(true)
         }
+      } else {
+        setNominatimRechazado(true)
       }
-    } catch { /* silently ignore — user can drag pin */ }
+    } catch { setNominatimRechazado(true) }
     finally { setGeocoding(false) }
   }
 
@@ -1790,11 +1814,11 @@ function LocationForm({ medico, controlRef, esPrincipal, onMarcarPrincipal }: an
       <div style={{ display: 'grid', gridTemplateColumns: form.clinic_type==='hospital'?'2fr 1fr 1fr 1fr':'2fr 1fr 1fr', gap: 10 }}>
         <div>
           <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 5, color: '#374151' }}>Calle</label>
-          <input type="text" value={form.street} onChange={e => setForm({...form, street: e.target.value})} onBlur={geocodeAddress} style={{ width: '100%', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 14 }} placeholder="Av. Reforma" />
+          <input type="text" value={form.street} onChange={e => setForm({...form, street: e.target.value})} onBlur={() => geocodeAddress()} style={{ width: '100%', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 14 }} placeholder="Av. Reforma" />
         </div>
         <div>
           <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 5, color: '#374151' }}>No. Ext</label>
-          <input type="text" value={form.ext_number} onChange={e => setForm({...form, ext_number: e.target.value})} onBlur={geocodeAddress} style={{ width: '100%', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 14 }} placeholder="222" />
+          <input type="text" value={form.ext_number} onChange={e => setForm({...form, ext_number: e.target.value})} onBlur={() => geocodeAddress()} style={{ width: '100%', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 14 }} placeholder="222" />
         </div>
         {form.clinic_type==='hospital' && (
           <div>
@@ -1856,8 +1880,17 @@ function LocationForm({ medico, controlRef, esPrincipal, onMarcarPrincipal }: an
         <LocationPicker
           initialLat={pinCoords.lat}
           initialLng={pinCoords.lng}
-          onLocationChange={(lat, lng) => setPinCoords({ lat, lng })}
+          onLocationChange={(lat, lng) => {
+            setPinCoords({ lat, lng })
+            setPinOrigen('manual')
+            setNominatimRechazado(false)
+          }}
         />
+        {(pinOrigen === 'cp' || (nominatimRechazado && pinOrigen !== 'manual' && pinOrigen !== 'ninguno')) && (
+          <p style={{ fontSize: 12, color: '#B45309', marginTop: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
+            ⚠️ Ubicación aproximada. Mueve el pin al lugar exacto de tu consultorio.
+          </p>
+        )}
       </div>
 
       {editandoCP && (
@@ -2183,6 +2216,13 @@ function ConsultorioAdicionalForm({ consultorio, onSave, onCancel, onEliminar, e
     lat: consultorio.lat ?? 19.4326,
     lng: consultorio.lng ?? -99.1332,
   })
+  const _initOrigen2: 'cp' | 'manual' | 'ninguno' =
+    (consultorio.lat == null || consultorio.lng == null) ? 'ninguno' :
+    Math.max(coordDecimals(consultorio.lat), coordDecimals(consultorio.lng)) > 5 ? 'manual' : 'cp'
+  const pinOrigenRef = useRef<'cp' | 'direccion' | 'manual' | 'ninguno'>(_initOrigen2)
+  const [pinOrigen, setPinOrigenState] = useState<'cp' | 'direccion' | 'manual' | 'ninguno'>(_initOrigen2)
+  const setPinOrigen = (v: 'cp' | 'direccion' | 'manual' | 'ninguno') => { pinOrigenRef.current = v; setPinOrigenState(v) }
+  const [nominatimRechazado, setNominatimRechazado] = useState(false)
   const [geocoding, setGeocoding] = useState(false)
   // Borrador del horario de este consultorio (ver HorarioConsultorioForm).
   // Sin tocar el editor se conserva lo que ya traía el consultorio (o null).
@@ -2197,11 +2237,15 @@ function ConsultorioAdicionalForm({ consultorio, onSave, onCancel, onEliminar, e
         ciudad: cpData.municipio,
         colonia: cpData.colonias.length === 1 ? cpData.colonias[0].nombre : '',
       }))
-      if (cpData.lat && cpData.lng) setPinCoords({ lat: cpData.lat, lng: cpData.lng })
+      if (cpData.lat && cpData.lng && pinOrigenRef.current !== 'manual') {
+        setPinCoords({ lat: cpData.lat, lng: cpData.lng })
+        setPinOrigen('cp')
+      }
     }
-  }, [cpData])
+  }, [cpData]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const geocodeAddress = async () => {
+    if (pinOrigenRef.current === 'manual') return
     const { street, ext_number, colonia, cp, ciudad } = form
     if (!street || !colonia || !cp) return
     setGeocoding(true)
@@ -2219,9 +2263,15 @@ function ConsultorioAdicionalForm({ consultorio, onSave, onCancel, onEliminar, e
         const preciseTypes = ['house', 'road', 'building', 'amenity', 'residential', 'pedestrian', 'footway', 'service']
         if (importance >= 0.4 || preciseTypes.includes(type)) {
           setPinCoords({ lat: parseFloat(result.lat), lng: parseFloat(result.lon) })
+          setPinOrigen('direccion')
+          setNominatimRechazado(false)
+        } else {
+          setNominatimRechazado(true)
         }
+      } else {
+        setNominatimRechazado(true)
       }
-    } catch { /* silently ignore — user can drag pin */ }
+    } catch { setNominatimRechazado(true) }
     finally { setGeocoding(false) }
   }
 
@@ -2343,11 +2393,11 @@ function ConsultorioAdicionalForm({ consultorio, onSave, onCancel, onEliminar, e
       <div style={{ display: 'grid', gridTemplateColumns: form.tipo==='hospital'?'2fr 1fr 1fr 1fr':'2fr 1fr 1fr', gap: 10 }}>
         <div>
           <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 5, color: '#374151' }}>Calle</label>
-          <input type="text" value={form.street} onChange={e => setForm({...form, street: e.target.value})} onBlur={geocodeAddress} style={{ width: '100%', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 14 }} placeholder="Av. Reforma" />
+          <input type="text" value={form.street} onChange={e => setForm({...form, street: e.target.value})} onBlur={() => geocodeAddress()} style={{ width: '100%', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 14 }} placeholder="Av. Reforma" />
         </div>
         <div>
           <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 5, color: '#374151' }}>No. Ext</label>
-          <input type="text" value={form.ext_number} onChange={e => setForm({...form, ext_number: e.target.value})} onBlur={geocodeAddress} style={{ width: '100%', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 14 }} placeholder="222" />
+          <input type="text" value={form.ext_number} onChange={e => setForm({...form, ext_number: e.target.value})} onBlur={() => geocodeAddress()} style={{ width: '100%', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 14 }} placeholder="222" />
         </div>
         {form.tipo==='hospital' && (
           <div>
@@ -2400,8 +2450,17 @@ function ConsultorioAdicionalForm({ consultorio, onSave, onCancel, onEliminar, e
         <LocationPicker
           initialLat={pinCoords.lat}
           initialLng={pinCoords.lng}
-          onLocationChange={(lat, lng) => setPinCoords({ lat, lng })}
+          onLocationChange={(lat, lng) => {
+            setPinCoords({ lat, lng })
+            setPinOrigen('manual')
+            setNominatimRechazado(false)
+          }}
         />
+        {(pinOrigen === 'cp' || (nominatimRechazado && pinOrigen !== 'manual' && pinOrigen !== 'ninguno')) && (
+          <p style={{ fontSize: 12, color: '#B45309', marginTop: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
+            ⚠️ Ubicación aproximada. Mueve el pin al lugar exacto de tu consultorio.
+          </p>
+        )}
       </div>
 
       <HorarioConsultorioForm
