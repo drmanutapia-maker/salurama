@@ -85,25 +85,18 @@ export async function calcularCompletitudPorDoctor(
 }
 
 // Variante para páginas que consultan `doctors` con la clave anónima (ej.
-// /buscar): esa clave ya no puede leer phone / clinic_phone / whatsapp_phone,
-// pero la completitud necesita saber si el médico tiene ALGÚN teléfono (es
-// uno de los 10 criterios). Aquí se leen esas tres columnas con service_role
-// -- solo en el servidor, solo para calcular el porcentaje -- y se mezclan en
-// los datos antes de calcular; nunca se devuelven ni se mandan al cliente.
+// /buscar): el criterio "tiene teléfono" para completitud usa solo
+// consultorios.telefono (dato del consultorio, visible públicamente).
+// doctors.phone y doctors.whatsapp_phone ya no se leen aquí — son PII
+// privado que no debe influir en el orden público de resultados.
 export async function calcularCompletitudPorDoctorServidor(
   doctors: (NonNullable<ProfileCompletionData['medico']> & { id: string })[]
 ): Promise<Map<string, number>> {
   const supabase = getSupabase()
   const ids = doctors.map(d => d.id)
-  const [{ data: contacto }, { data: consultoriosData }] = await Promise.all([
-    ids.length > 0
-      ? supabase.from('doctors').select('id, phone, whatsapp_phone').in('id', ids)
-      : { data: [] as { id: string; phone: string | null; whatsapp_phone: string | null }[] },
-    ids.length > 0
-      ? supabase.from('consultorios').select('doctor_id, telefono').in('doctor_id', ids).eq('activo', true).order('orden', { ascending: true })
-      : { data: [] as { doctor_id: string; telefono: string | null }[] },
-  ])
-  const contactoPorId = new Map((contacto ?? []).map(c => [c.id, c]))
+  const { data: consultoriosData } = ids.length > 0
+    ? await supabase.from('consultorios').select('doctor_id, telefono').in('doctor_id', ids).eq('activo', true).order('orden', { ascending: true })
+    : { data: [] as { doctor_id: string; telefono: string | null }[] }
   const telefonoPorDoctor = new Map<string, string | null>()
   for (const c of consultoriosData ?? []) {
     if (!telefonoPorDoctor.has(c.doctor_id)) telefonoPorDoctor.set(c.doctor_id, c.telefono)
@@ -111,10 +104,7 @@ export async function calcularCompletitudPorDoctorServidor(
 
   return calcularCompletitudPorDoctor(
     supabase,
-    doctors.map(d => {
-      const c = contactoPorId.get(d.id)
-      return { ...d, phone: c?.phone ?? null, clinic_phone: telefonoPorDoctor.get(d.id) ?? null, whatsapp_phone: c?.whatsapp_phone ?? null }
-    })
+    doctors.map(d => ({ ...d, clinic_phone: telefonoPorDoctor.get(d.id) ?? null }))
   )
 }
 
