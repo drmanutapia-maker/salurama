@@ -106,15 +106,18 @@ Deno.serve(async (req) => {
   try {
     // Ventana de 2h (23-25h) para tolerar granularidad horaria del cron sin duplicar
     // ni saltarse citas. reminder_sent_at IS NULL evita reenvíos si el cron reintenta.
+    // El timezone viene del consultorio específico de la cita (no hardcodeado a -06:00).
     const rows = await sql`
       SELECT c.id, c.paciente_nombre, c.paciente_email, c.fecha, c.hora,
-             d.full_name AS doctor_nombre, con.formatted_address AS clinic_address
+             d.full_name AS doctor_nombre, con.formatted_address AS clinic_address,
+             COALESCE(con.timezone, 'America/Mexico_City') AS consultorio_timezone
       FROM citas c
       JOIN doctors d ON d.id = c.medico_id
-      LEFT JOIN consultorios con ON con.doctor_id = d.id AND con.orden = 1
+      LEFT JOIN consultorios con ON con.id = c.consultorio_id
       WHERE c.estado = 'confirmed'
         AND c.reminder_sent_at IS NULL
-        AND (c.fecha::text || ' ' || c.hora::text || '-06:00')::timestamptz
+        AND (c.fecha::text || ' ' || c.hora::text)::timestamp
+            AT TIME ZONE COALESCE(con.timezone, 'America/Mexico_City')
             BETWEEN now() + interval '23 hours' AND now() + interval '25 hours'
     `
 
@@ -123,7 +126,8 @@ Deno.serve(async (req) => {
 
     for (const cita of rows) {
       try {
-        const fechaFormateada = new Date(`${cita.fecha}T00:00:00-06:00`).toLocaleDateString('es-MX', {
+        const fechaFormateada = new Date(`${cita.fecha}T00:00:00`).toLocaleDateString('es-MX', {
+          timeZone: cita.consultorio_timezone ?? 'America/Mexico_City',
           weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
         })
         const hora = String(cita.hora).slice(0, 5)
