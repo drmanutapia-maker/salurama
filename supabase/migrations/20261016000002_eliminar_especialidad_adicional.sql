@@ -1,3 +1,11 @@
+-- =============================================================
+-- MIGRACIÓN DE REGISTRO: 20261016000002
+-- Fecha: 2026-10-16
+-- Descripción: Función atómica eliminar_especialidad_adicional para borrar especialidad en un solo paso
+-- ESTADO: Cambio ya aplicado directamente en BD de producción.
+-- Este archivo existe como registro oficial y para poder hacer rollback.
+-- =============================================================
+
 -- ============================================================
 -- Migración 20261016000002: función atómica para borrar especialidad adicional
 --

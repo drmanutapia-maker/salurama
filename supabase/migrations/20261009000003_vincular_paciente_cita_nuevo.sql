@@ -1,3 +1,11 @@
+-- =============================================================
+-- MIGRACIÓN DE REGISTRO: 20261009000003
+-- Fecha: 2026-10-09
+-- Descripción: Reescribe vincular_paciente_cita() — siempre crea paciente nuevo, registra sugerencias de unión
+-- ESTADO: Cambio ya aplicado directamente en BD de producción.
+-- Este archivo existe como registro oficial y para poder hacer rollback.
+-- =============================================================
+
 -- Reescribe vincular_paciente_cita():
 -- Antes: reutilizaba paciente existente si coincidía email OR teléfono (fusión automática).
 -- Ahora: SIEMPRE crea paciente nuevo. Si hay coincidencia parcial con otro paciente

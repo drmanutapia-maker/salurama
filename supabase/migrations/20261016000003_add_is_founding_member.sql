@@ -1,3 +1,11 @@
+-- =============================================================
+-- MIGRACIÓN DE REGISTRO: 20261016000003
+-- Fecha: 2026-10-16
+-- Descripción: Columna is_founding_member en doctors, marca médicos activos actuales como socios fundadores
+-- ESTADO: Cambio ya aplicado directamente en BD de producción.
+-- Este archivo existe como registro oficial y para poder hacer rollback.
+-- =============================================================
+
 -- ============================================================
 -- Migración 20261016000003: columna is_founding_member en doctors
 --
@@ -20,3 +28,9 @@ WHERE is_active = true
 -- 20261005000004_doctors_column_grants.sql). Las columnas nuevas no
 -- heredan el GRANT automáticamente — hay que otorgarlo explícitamente.
 GRANT SELECT (is_founding_member) ON public.doctors TO anon;
+
+-- =============================================================
+-- ROLLBACK:
+-- =============================================================
+-- ALTER TABLE public.doctors DROP COLUMN IF EXISTS is_founding_member;
+-- =============================================================

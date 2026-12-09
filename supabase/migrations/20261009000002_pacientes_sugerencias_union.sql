@@ -1,3 +1,11 @@
+-- =============================================================
+-- MIGRACIÓN DE REGISTRO: 20261009000002
+-- Fecha: 2026-10-09
+-- Descripción: Tabla pacientes_sugerencias_union para avisos de posibles duplicados de pacientes
+-- ESTADO: Cambio ya aplicado directamente en BD de producción.
+-- Este archivo existe como registro oficial y para poder hacer rollback.
+-- =============================================================
+
 -- Tabla para avisos de posible duplicado, generados por vincular_paciente_cita().
 -- El médico los revisa en el dashboard y decide si unir o ignorar.
 

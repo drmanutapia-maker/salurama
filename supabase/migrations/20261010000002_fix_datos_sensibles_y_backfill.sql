@@ -1,3 +1,11 @@
+-- =============================================================
+-- MIGRACIÓN DE REGISTRO: 20261010000002
+-- Fecha: 2026-10-10
+-- Descripción: Actualiza 4 RPCs a orden=1 y backfill ciudad/estado en doctors desde consultorios
+-- ESTADO: Cambio ya aplicado directamente en BD de producción.
+-- Este archivo existe como registro oficial y para poder hacer rollback.
+-- =============================================================
+
 -- Fix de las 4 funciones RPCs que usaban es_principal=true para ubicar el
 -- consultorio principal. Deben actualizarse ANTES de que 000001 dropee la
 -- columna, o fallarán en runtime. Todas pasan a usar orden=1.
