@@ -26,6 +26,8 @@ CREATE POLICY "admins_update_all_doctors" ON public.doctors
 -- pasar el nuevo login de admin, ni siquiera Manuel. Se registra su
 -- cuenta ya existente (la misma con la que está registrado como médico)
 -- como el primer admin real.
+-- WHERE EXISTS: no-op en replay local donde el usuario de producción no existe
 INSERT INTO public.admins (user_id, email, role)
-VALUES ('61e71b89-6e13-4721-821a-96e6307867e9', 'drmanutapia@gmail.com', 'admin')
+SELECT '61e71b89-6e13-4721-821a-96e6307867e9', 'drmanutapia@gmail.com', 'admin'
+WHERE EXISTS (SELECT 1 FROM public.users WHERE id = '61e71b89-6e13-4721-821a-96e6307867e9')
 ON CONFLICT DO NOTHING;

@@ -2,6 +2,10 @@
 -- Afecta schema: public (función)
 -- Reversión: restaurar la versión de 20260618000004_hema_order_detail_fns.sql
 
+-- DROP necesario para replay desde cero: producción ejecutó este DROP a mano antes de la
+-- migración original; sin él, CREATE OR REPLACE falla porque cambia el tipo de retorno.
+DROP FUNCTION IF EXISTS public.hema_get_order_detail(uuid);
+
 CREATE OR REPLACE FUNCTION public.hema_get_order_detail(p_order_id uuid)
 RETURNS TABLE (
   id                         uuid,

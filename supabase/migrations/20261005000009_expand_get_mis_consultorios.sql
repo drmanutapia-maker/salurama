@@ -9,6 +9,9 @@
 -- existente; solo se amplía el conjunto de columnas devueltas.
 -- ============================================================
 
+-- DROP necesario para replay desde cero: versión anterior tiene firma distinta.
+DROP FUNCTION IF EXISTS public.get_mis_consultorios_con_telefono();
+
 CREATE OR REPLACE FUNCTION public.get_mis_consultorios_con_telefono()
 RETURNS TABLE (
   id                        uuid,
