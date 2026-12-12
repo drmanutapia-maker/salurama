@@ -60,13 +60,18 @@ ALTER TABLE doctors
 
 -- 2f. Campos de dirección postal del consultorio principal
 --     (ahora en consultorios.street, ext_number, etc.)
+-- street, cp y colonia NO se borran: app/api/registro-medico/route.ts:124,127,128
+-- todavía las usa. Se borrarán en una limpieza posterior, después de cambiar
+-- esa ruta para que escriba en consultorios en vez de en doctors.
 ALTER TABLE doctors
-  DROP COLUMN IF EXISTS street,
   DROP COLUMN IF EXISTS ext_number,
   DROP COLUMN IF EXISTS int_number,
-  DROP COLUMN IF EXISTS floor,
-  DROP COLUMN IF EXISTS cp,
-  DROP COLUMN IF EXISTS colonia;
+  DROP COLUMN IF EXISTS floor;
+
+-- En producción, street/cp/colonia se volvieron a crear a mano sin permisos
+-- (2026-11-29). Este REVOKE reproduce ese estado en el replay. La limpieza
+-- final (cuando se borren de verdad) hará innecesario este REVOKE.
+REVOKE SELECT (street, cp, colonia), UPDATE (street, cp, colonia) ON public.doctors FROM anon, authenticated;
 
 -- 2g. Campos de accesibilidad del consultorio principal
 --     (ahora en consultorios.wheelchair_accessible, etc.)
@@ -95,14 +100,12 @@ ALTER TABLE doctors
 --   ADD COLUMN IF NOT EXISTS has_parking             boolean,
 --   ADD COLUMN IF NOT EXISTS public_transport_nearby boolean;
 
--- ROLLBACK: 2f — dirección postal
+-- ROLLBACK: 2f — dirección postal (street, cp y colonia ya no se borran;
+-- solo hay que restaurar ext_number, int_number y floor)
 -- ALTER TABLE doctors
---   ADD COLUMN IF NOT EXISTS street     text,
 --   ADD COLUMN IF NOT EXISTS ext_number text,
 --   ADD COLUMN IF NOT EXISTS int_number text,
---   ADD COLUMN IF NOT EXISTS floor      text,
---   ADD COLUMN IF NOT EXISTS cp         text,
---   ADD COLUMN IF NOT EXISTS colonia    text;
+--   ADD COLUMN IF NOT EXISTS floor      text;
 
 -- ROLLBACK: 2e — teléfono
 -- ALTER TABLE doctors
